@@ -525,3 +525,39 @@ test('relative self + normal pattern', () => {
   });
   assert.deepEqual(files.sort(), ['.', 'a/a.txt']);
 });
+
+test('**/* skips dot directories when dot is false and omits full exclude when dot is true', async t => {
+  const dotFixture = await createFixture({
+    nested: {
+      '.hidden': {
+        'secret.txt': 'secret'
+      },
+      'visible.txt': 'visible'
+    }
+  });
+  try {
+    const visitedDirs: string[] = [];
+    const trackedReaddir = t.mock.fn((dir: Parameters<typeof readdir>[0], ...args: unknown[]) => {
+      visitedDirs.push(String(dir).replaceAll('\\', '/'));
+      return (readdir as (...a: unknown[]) => unknown)(dir, ...args);
+    }) as unknown as typeof readdir;
+
+    const files = await glob('**/*', {
+      cwd: dotFixture.path,
+      fs: { readdir: trackedReaddir }
+    });
+    assert.deepEqual(files.sort(), ['nested/visible.txt']);
+    assert.equal(
+      visitedDirs.some(d => d.includes('/.hidden')),
+      false
+    );
+
+    const allWithDot = await glob('**/*', { cwd: dotFixture.path, dot: true });
+    assert.deepEqual(allWithDot.sort(), ['nested/.hidden/secret.txt', 'nested/visible.txt']);
+
+    const explicitDot = await glob('**/.hidden/**', { cwd: dotFixture.path });
+    assert.deepEqual(explicitDot.sort(), ['nested/.hidden/secret.txt']);
+  } finally {
+    await dotFixture.rm();
+  }
+});

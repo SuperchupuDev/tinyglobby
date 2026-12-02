@@ -4,6 +4,16 @@ import processPatterns from './patterns.ts';
 import type { Crawler, InternalOptions, InternalProps, RelativeMapper } from './types.ts';
 import { BACKSLASHES, buildFormat, buildRelative, getPartialMatcher, log } from './utils.ts';
 
+const DOT_PREFIXABLE_SEGMENT = /(?:^|\/)[.[({!+@\\]/;
+
+function canFastPathGlobstar(patterns: readonly string[], dot?: boolean): boolean {
+  const hasLeadingGlobstar = patterns.some(p => p === '**' || p.startsWith('**/'));
+  if (!hasLeadingGlobstar) {
+    return false;
+  }
+  return dot ? true : patterns.every(p => !DOT_PREFIXABLE_SEGMENT.test(p));
+}
+
 export function buildCrawler(options: InternalOptions, patterns: readonly string[]): [Crawler, false | RelativeMapper] {
   const cwd = options.cwd as string;
   const props: InternalProps = { root: cwd, depthOffset: 0 };
@@ -27,15 +37,33 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
 
   const matcher = picomatch(processed.match, matchOptions);
   const ignore = picomatch(processed.ignore, matchOptions);
-  const partialMatcher = getPartialMatcher(processed.match, matchOptions);
-
   const format = buildFormat(cwd, root, absolute);
-  const excludeFormatter = absolute ? format : buildFormat(cwd, root, true);
 
-  const excludePredicate: ExcludePredicate = (_, p): boolean => {
-    const relativePath = excludeFormatter(p, true);
-    return (relativePath !== '.' && !partialMatcher(relativePath)) || ignore(relativePath);
-  };
+  const fastGlobstar =
+    !debug &&
+    cwd === root &&
+    options.globstar !== false &&
+    processed.ignore.length === 0 &&
+    canFastPathGlobstar(processed.match, dot);
+
+  let exclude: ExcludePredicate | undefined;
+  if (fastGlobstar) {
+    exclude = dot ? undefined : dirName => dirName[0] === '.';
+  } else {
+    const partialMatcher = getPartialMatcher(processed.match, matchOptions);
+    const excludeFormatter = absolute ? format : buildFormat(cwd, root, true);
+    const excludePredicate: ExcludePredicate = (_, p): boolean => {
+      const relativePath = excludeFormatter(p, true);
+      return (relativePath !== '.' && !partialMatcher(relativePath)) || ignore(relativePath);
+    };
+    exclude = debug
+      ? (_, p) => {
+          const skipped = excludePredicate(_, p);
+          log(`${skipped ? 'skipped' : 'crawling'} ${p}`);
+          return skipped;
+        }
+      : excludePredicate;
+  }
 
   let maxDepth: number | undefined;
   if (options.deep !== undefined) {
@@ -61,13 +89,7 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
             return matcher(path) && !ignore(path);
           }
     ],
-    exclude: debug
-      ? (_, p) => {
-          const skipped = excludePredicate(_, p);
-          log(`${skipped ? 'skipped' : 'crawling'} ${p}`);
-          return skipped;
-        }
-      : excludePredicate,
+    exclude,
     fs: options.fs as FSLike,
     pathSeparator: '/',
     relativePaths: !absolute,
