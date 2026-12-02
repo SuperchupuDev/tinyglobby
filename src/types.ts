@@ -112,6 +112,8 @@ export interface GlobOptions {
   ignore?: string | readonly string[];
   /**
    * Enable to only return directories.
+   * For example, a relative `*` match for `src` is returned as `src/`.
+   * A relative match for `cwd` itself is returned as `.`.
    * If `true`, disables {@link onlyFiles}.
    * @default false
    */
