@@ -2,6 +2,7 @@ import { readdir, readdirSync, realpath, realpathSync, stat, statSync } from 'no
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCrawler } from './crawler.ts';
+import { getEnv } from './env.ts';
 import type { Crawler, GlobInput, GlobOptions, InternalOptions, RelativeMapper } from './types.ts';
 import { BACKSLASHES, ensureStringArray, isReadonlyArray, log } from './utils.ts';
 
@@ -19,7 +20,7 @@ function formatPaths(paths: string[], mapper?: false | RelativeMapper) {
 // evaluated at call time, not at module load time.
 const defaultOptions: GlobOptions = {
   caseSensitiveMatch: true,
-  debug: !!process.env.TINYGLOBBY_DEBUG,
+  debug: !!getEnv('TINYGLOBBY_DEBUG'),
   expandDirectories: true,
   followSymbolicLinks: true,
   onlyFiles: true
