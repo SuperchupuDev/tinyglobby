@@ -19,7 +19,7 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
 
   const escapedCwd = escapePath(cwd);
   result = isAbsolute(result.replace(ESCAPING_BACKSLASHES, ''))
-    ? posix.relative(escapedCwd, result)
+    ? posix.relative(escapedCwd, result) || '.'
     : posix.normalize(result);
 
   const parentDir = PARENT_DIRECTORY.exec(result)?.[0];
