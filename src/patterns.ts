@@ -23,7 +23,7 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
     : posix.normalize(result);
 
   const parentDir = PARENT_DIRECTORY.exec(result)?.[0];
-  const parts = splitPattern(result);
+  let parts = splitPattern(result);
   if (parentDir) {
     const n = (parentDir.length + 1) / 3;
 
@@ -34,10 +34,14 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
       result = result.slice(0, (n - i - 1) * 3) + result.slice((n - i) * 3 + parts[i + n].length + 1) || '.';
       i++;
     }
+    if (i > 0) {
+      parts = splitPattern(result);
+    }
 
-    // move root `n` directories up, but not for ignore patterns as they can only remove results
+    // move root `n` directories up
     const potentialRoot = posix.join(cwd, parentDir.slice(i * 3));
     // windows can make the potential root something like `../C:`, we don't want that
+    // ignore patterns can only remove results, so they don't need to move the root
     if (!isIgnore && potentialRoot[0] !== '.' && props.root.length > potentialRoot.length) {
       props.root = ensureNonDriveRelativePath(potentialRoot);
       props.depthOffset = -n + i;

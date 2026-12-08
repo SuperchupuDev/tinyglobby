@@ -277,6 +277,14 @@ test('deep with ../', async () => {
   assert.deepEqual(files3.sort(), ['a.txt']);
 });
 
+test('deep with ../ pointing back to cwd', async () => {
+  const files = await glob('../a/*.txt', { deep: 0, cwd: path.join(cwd, 'a') });
+  assert.deepEqual(files.sort(), ['a.txt', 'b.txt']);
+
+  const files2 = await glob('../a/*.txt', { deep: 0, cwd: path.join(cwd, 'a'), ignore: ['../b'] });
+  assert.deepEqual(files2.sort(), ['a.txt', 'b.txt']);
+});
+
 test('globstar false', async () => {
   const files = await glob('.deep/**/*.txt', { cwd, expandDirectories: false, globstar: false });
   assert.deepEqual(files.sort(), []);
