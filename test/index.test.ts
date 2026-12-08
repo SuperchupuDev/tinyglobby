@@ -217,6 +217,11 @@ test('leading ../ plus normal pattern', async () => {
   assert.deepEqual(files.sort(), ['../b/a.txt', '../b/b.txt', 'a.txt']);
 });
 
+test('leading ../ in ignore does not change the crawl root', async () => {
+  const files = await glob('.*', { cwd: path.join(cwd, 'a'), ignore: ['../b'], onlyDirectories: true });
+  assert.deepEqual(files.sort(), []);
+});
+
 test('leading ../ with absolute on', async () => {
   const files = await glob('../b/*.txt', { absolute: true, cwd: path.join(cwd, 'a') });
   assert.deepEqual(files.sort(), [`${escapedCwd}/b/a.txt`, `${escapedCwd}/b/b.txt`]);
