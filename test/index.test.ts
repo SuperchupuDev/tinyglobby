@@ -197,6 +197,11 @@ test('fully handle absolute patterns', async () => {
   assert.deepEqual(files.sort(), ['../b/a.txt', 'a.txt']);
 });
 
+test('absolute pattern pointing to cwd', async () => {
+  const files = await glob(escapedCwd, { cwd, expandDirectories: false, onlyDirectories: true });
+  assert.deepEqual(files.sort(), ['.']);
+});
+
 test('escaped absolute patterns', async () => {
   const files = await glob(`${escapedCwd}/.\\[a\\]/a.txt`, { absolute: true, cwd: path.join(cwd, '.[a]') });
   assert.deepEqual(files.sort(), [`${escapedCwd}/.[a]/a.txt`]);
