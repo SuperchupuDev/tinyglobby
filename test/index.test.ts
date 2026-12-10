@@ -217,6 +217,11 @@ test('leading ../ plus normal pattern', async () => {
   assert.deepEqual(files.sort(), ['../b/a.txt', '../b/b.txt', 'a.txt']);
 });
 
+test('leading ../ in ignore does not change the crawl root', async () => {
+  const files = await glob('.*', { cwd: path.join(cwd, 'a'), ignore: ['../b'], onlyDirectories: true });
+  assert.deepEqual(files.sort(), []);
+});
+
 test('leading ../ with absolute on', async () => {
   const files = await glob('../b/*.txt', { absolute: true, cwd: path.join(cwd, 'a') });
   assert.deepEqual(files.sort(), [`${escapedCwd}/b/a.txt`, `${escapedCwd}/b/b.txt`]);
@@ -270,6 +275,14 @@ test('deep with ../', async () => {
 
   const files3 = await glob(['../.deep/a/a/*.txt', 'a.txt'], { deep: 1, cwd: path.join(cwd, 'a') });
   assert.deepEqual(files3.sort(), ['a.txt']);
+});
+
+test('deep with ../ pointing back to cwd', async () => {
+  const files = await glob('../a/*.txt', { deep: 0, cwd: path.join(cwd, 'a') });
+  assert.deepEqual(files.sort(), ['a.txt', 'b.txt']);
+
+  const files2 = await glob('../a/*.txt', { deep: 0, cwd: path.join(cwd, 'a'), ignore: ['../b'] });
+  assert.deepEqual(files2.sort(), ['a.txt', 'b.txt']);
 });
 
 test('globstar false', async () => {
