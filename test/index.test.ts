@@ -222,6 +222,28 @@ test('leading ../ with absolute on', async () => {
   assert.deepEqual(files.sort(), [`${escapedCwd}/b/a.txt`, `${escapedCwd}/b/b.txt`]);
 });
 
+test('absolute glob rooted above cwd matches files inside cwd', async () => {
+  const files = await glob(`${escapedCwd}/**/*.txt`, {
+    cwd: path.join(cwd, 'a'),
+    expandDirectories: false
+  });
+  assert.deepEqual(files.sort(), ['../b/a.txt', '../b/b.txt', 'a.txt', 'b.txt']);
+});
+
+test('leading ../** matches files inside cwd', async () => {
+  const files = await glob('../**/*.txt', { cwd: path.join(cwd, 'a'), expandDirectories: false });
+  assert.deepEqual(files.sort(), ['../b/a.txt', '../b/b.txt', 'a.txt', 'b.txt']);
+});
+
+test('leading ../** with only dirs includes cwd itself', async () => {
+  const files = await glob('../**', {
+    cwd: path.join(cwd, 'a'),
+    onlyDirectories: true,
+    expandDirectories: false
+  });
+  assert.deepEqual(files.sort(), ['.', '..', '../b/']);
+});
+
 test('brace expansion', async () => {
   const files = await glob('a/{a,b}.txt', { cwd });
   assert.deepEqual(files.sort(), ['a/a.txt', 'a/b.txt']);
