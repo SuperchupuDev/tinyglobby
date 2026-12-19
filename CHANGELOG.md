@@ -121,7 +121,7 @@ that took many months to get right.
   - [thecodrr](https://github.com/thecodrr) for merging a important upstream fix
 
 - Other performance improvements, such as early returning without patterns by [bluwy](https://github.com/bluwy)
-and micro-optimizations by [Torathion](https://github.com/Torathion)
+  and micro-optimizations by [Torathion](https://github.com/Torathion)
 
 - `debug` option. Useful for development purposes
 
@@ -191,7 +191,7 @@ and micro-optimizations by [Torathion](https://github.com/Torathion)
 #### Fixed
 
 - Using a pattern that doesn't end with special characters with
-`expandDirectories` disabled no longer produces incorrect matches
+  `expandDirectories` disabled no longer produces incorrect matches
 
 ### [0.2.4](https://github.com/SuperchupuDev/tinyglobby/compare/0.2.3...0.2.4)
 
