@@ -54,15 +54,15 @@
     "picomatch": "^4.0.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.11",
-    "@types/node": "^26.4.0",
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.6.12",
     "@types/picomatch": "^4.0.3",
     "fast-glob": "^3.3.3",
-    "fs-fixture": "^2.14.0",
-    "glob": "^13.0.6",
-    "tinybench": "^6.1.4",
-    "tsdown": "^0.22.14",
-    "typescript": "^7.0.2"
+    "fs-fixture": "^2.16.2",
+    "glob": "^15.0.8",
+    "tinybench": "^6.2.5",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=12.0.0"
@@ -71,7 +71,7 @@
     "packageManager": {
       "name": "pnpm",
       "onFail": "download",
-      "version": "12.0.0"
+      "version": "12.30.1"
     }
   }
 }
