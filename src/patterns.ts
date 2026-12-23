@@ -71,7 +71,52 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
     props.root = ensureNonDriveRelativePath(newCommonPath.length > 0 ? posix.join(cwd, ...newCommonPath) : cwd);
   }
 
-  return result;
+  const results = [result];
+
+  // A pattern rooted above cwd whose `**` can match cwd's own path, like
+  // `../**/*.txt` or an absolute pattern converted to `../../dir/**/*.txt`,
+  // also matches files inside cwd. Those files are formatted relative to
+  // cwd (`file.txt`, `../file.txt`, ...), which the original pattern does
+  // not match, so add a `**` variant for each level between the pattern's
+  // root directory and cwd.
+  const cwdParts = escapedCwd.split('/');
+  const dirParts = [...cwdParts];
+  const resultParts = splitPattern(result);
+  let i = 0;
+  for (; i < resultParts.length; i++) {
+    const part = resultParts[i];
+    if (part === '..') {
+      dirParts.pop();
+    } else if (part === '*') {
+      // `*` can match the name of the next directory towards cwd
+      if (dirParts.length >= cwdParts.length) {
+        break;
+      }
+      dirParts.push(cwdParts[dirParts.length]);
+    } else if (isDynamicPattern(part)) {
+      break;
+    } else {
+      dirParts.push(part);
+    }
+  }
+
+  const isAncestor = dirParts.length <= cwdParts.length && dirParts.every((part, index) => part === cwdParts[index]);
+  if (isAncestor && resultParts[i] === '**') {
+    const rest = resultParts.slice(i + 1).join('/');
+    const levels = cwdParts.length - dirParts.length;
+    for (let level = 0; level <= levels; level++) {
+      const variant = `${'../'.repeat(level)}**${rest ? `/${rest}` : ''}`;
+      if (!results.includes(variant)) {
+        results.push(variant);
+      }
+    }
+    if (levels > 0 && !rest && !results.includes('.')) {
+      // cwd itself is matched by the ancestor's `**`
+      results.push('.');
+    }
+  }
+
+  return results;
 }
 
 export default function processPatterns(
@@ -88,10 +133,10 @@ export default function processPatterns(
       continue;
     }
     if (pattern[0] !== '!' || pattern[1] === '(') {
-      ignorePatterns.push(normalizePattern(pattern, options, props, true));
+      ignorePatterns.push(...normalizePattern(pattern, options, props, true));
     } else {
       // negated ignore patterns re-include paths that would otherwise be ignored
-      unignorePatterns.push(normalizePattern(pattern.slice(1), options, props, true));
+      unignorePatterns.push(...normalizePattern(pattern.slice(1), options, props, true));
     }
   }
 
@@ -100,11 +145,11 @@ export default function processPatterns(
       continue;
     }
     if (pattern[0] !== '!' || pattern[1] === '(') {
-      matchPatterns.push(normalizePattern(pattern, options, props, false));
+      matchPatterns.push(...normalizePattern(pattern, options, props, false));
     } else if (pattern[1] !== '!' || pattern[2] === '(') {
-      ignorePatterns.push(normalizePattern(pattern.slice(1), options, props, true));
+      ignorePatterns.push(...normalizePattern(pattern.slice(1), options, props, true));
     } else {
-      unignorePatterns.push(normalizePattern(pattern.slice(2), options, props, true));
+      unignorePatterns.push(...normalizePattern(pattern.slice(2), options, props, true));
     }
   }
 
