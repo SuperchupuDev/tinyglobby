@@ -16,6 +16,7 @@ const fixture = await createFixture({
     'b.txt': 'b'
   },
   '.a/a/a.txt': 'a',
+  '.a/....md': 'a',
   '.[a]/a.txt': 'a',
   '.deep/a/a/a.txt': 'a',
   '.symlink': {
@@ -242,6 +243,11 @@ test('leading ../** with only dirs includes cwd itself', async () => {
     expandDirectories: false
   });
   assert.deepEqual(files.sort(), ['.', '..', '../b/']);
+});
+
+test('leading dots that are not ../', async () => {
+  const files = await glob(['....md', '....*'], { cwd: path.join(cwd, '.a') });
+  assert.deepEqual(files.sort(), ['....md']);
 });
 
 test('brace expansion', async () => {

@@ -2,7 +2,7 @@ import { isAbsolute, posix } from 'node:path';
 import type { InternalOptions, InternalProps, ProcessedPatterns } from './types.ts';
 import { ensureNonDriveRelativePath, escapePath, isDynamicPattern, splitPattern } from './utils.ts';
 
-const PARENT_DIRECTORY = /^(\/?\.\.)+/;
+const PARENT_DIRECTORY = /^(?:\.\.\/)*\.\.(?=\/|$)/;
 const ESCAPING_BACKSLASHES = /\\(?=[()[\]{}!*+?@|])/g;
 
 function normalizePattern(pattern: string, opts: InternalOptions, props: InternalProps, isIgnore: boolean) {
