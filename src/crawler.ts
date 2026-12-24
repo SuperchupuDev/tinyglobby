@@ -86,7 +86,7 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
     resolvePaths: absolute,
     includeBasePath: absolute,
     resolveSymlinks: followSymbolicLinks,
-    excludeSymlinks: !followSymbolicLinks,
+    excludeSymlinks: false,
     excludeFiles: onlyDirectories,
     includeDirs: onlyDirectories || !options.onlyFiles,
     maxDepth,
