@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { createFixture } from 'fs-fixture';
 import { glob, globSync } from '../src/index.ts';
 
@@ -88,6 +89,20 @@ test('absolutely crawl root', async () => {
 test('cwd as URL', async () => {
   const files = await glob('a/a.txt', { cwd: new URL(`file://${escapedCwd}`) });
   assert.deepEqual(files.sort(), ['a/a.txt']);
+});
+
+test('cwd as URL with trailing slash', async () => {
+  const trailingFixture = await createFixture({
+    src: { 'a.txt': 'a' },
+    lib: { 'b.txt': 'b' }
+  });
+  try {
+    const cwdUrl = new URL(`${pathToFileURL(trailingFixture.path).href}/`);
+    const files = await glob(['src/*.txt', 'lib/*.txt'], { cwd: cwdUrl });
+    assert.deepEqual(files.sort(), ['lib/b.txt', 'src/a.txt']);
+  } finally {
+    await trailingFixture.rm();
+  }
 });
 
 test('fs option', async t => {
