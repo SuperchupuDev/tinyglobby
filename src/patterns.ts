@@ -58,7 +58,11 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
         break;
       }
 
-      if (i === parts.length - 1 || part !== props.commonPath[i] || isDynamicPattern(part)) {
+      if (
+        i === parts.length - 1 ||
+        part !== props.commonPath[i] ||
+        isDynamicPattern(part, { caseSensitiveMatch: opts.caseSensitiveMatch })
+      ) {
         break;
       }
 

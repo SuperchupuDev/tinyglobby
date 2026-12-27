@@ -135,6 +135,14 @@ test('caseSensitiveMatch (default)', async () => {
   assert.deepEqual(files.sort(), []);
 });
 
+test('caseSensitiveMatch with a static prefix in a different case', async () => {
+  const files = await glob('A/*.txt', { caseSensitiveMatch: false, cwd });
+  assert.deepEqual(files.sort(), ['a/a.txt', 'a/b.txt']);
+
+  const literal = await glob('A/A.TXT', { caseSensitiveMatch: false, cwd });
+  assert.deepEqual(literal.sort(), ['a/a.txt']);
+});
+
 test('caseSensitiveMatch with ignore', async () => {
   const files = await glob('**/A.TXT', { ignore: 'B/**', caseSensitiveMatch: false, cwd });
   assert.deepEqual(files.sort(), ['a/a.txt']);
