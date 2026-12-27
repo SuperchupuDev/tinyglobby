@@ -384,6 +384,28 @@ test('exclude symlinks if the option is disabled', async () => {
   assert.deepEqual(files.sort(), []);
 });
 
+test('return symlinks without following them if onlyFiles is disabled', async () => {
+  const files = await glob('.symlink/*', {
+    dot: true,
+    followSymbolicLinks: false,
+    onlyFiles: false,
+    expandDirectories: false,
+    cwd
+  });
+  assert.deepEqual(files.sort(), ['.symlink/.recursive', '.symlink/dir', '.symlink/file']);
+});
+
+test('unfollowed symlinks are not directories', async () => {
+  const files = await glob('.symlink/*', {
+    dot: true,
+    followSymbolicLinks: false,
+    onlyDirectories: true,
+    expandDirectories: false,
+    cwd
+  });
+  assert.deepEqual(files.sort(), []);
+});
+
 test('. works', async () => {
   const files = await glob('.', { cwd, expandDirectories: false, onlyDirectories: true });
   assert.deepEqual(files.sort(), ['.']);

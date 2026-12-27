@@ -91,7 +91,11 @@ export interface GlobOptions {
    */
   extglob?: boolean;
   /**
-   * Whether to traverse and include symbolic links. Can slightly affect performance.
+   * Whether to traverse and include the targets of symbolic links.
+   * Can slightly affect performance.
+   *
+   * When `false`, symbolic links themselves are returned if {@link onlyFiles}
+   * is `false`.
    * @default true
    */
   followSymbolicLinks?: boolean;
