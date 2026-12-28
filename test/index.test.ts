@@ -374,14 +374,37 @@ test('handle recursive symlinks (absolute)', async () => {
   ]);
 });
 
-test('return symlinks without following them if the option is disabled', async () => {
+test('exclude symlinks if followSymbolicLinks is disabled', async () => {
   const files = await glob('.symlink/**', {
     dot: true,
     followSymbolicLinks: false,
     expandDirectories: false,
     cwd
   });
-  assert.deepEqual(files.sort(), ['.symlink/.recursive', '.symlink/dir', '.symlink/file']);
+  assert.deepEqual(files.sort(), []);
+});
+
+test('return symlinks without following them if onlyFiles and onlyDirectories are disabled', async () => {
+  const files = await glob('.symlink/**', {
+    dot: true,
+    followSymbolicLinks: false,
+    onlyFiles: false,
+    onlyDirectories: false,
+    expandDirectories: false,
+    cwd
+  });
+  assert.deepEqual(files.sort(), ['.symlink/', '.symlink/.recursive', '.symlink/dir', '.symlink/file']);
+});
+
+test('exclude symlinks if followSymbolicLinks is disabled and onlyDirectories is enabled', async () => {
+  const files = await glob('.symlink/**', {
+    dot: true,
+    followSymbolicLinks: false,
+    onlyDirectories: true,
+    expandDirectories: false,
+    cwd
+  });
+  assert.deepEqual(files.sort(), ['.symlink/']);
 });
 
 test('. works', async () => {
