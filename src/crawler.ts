@@ -13,7 +13,7 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
     log('internal processing patterns:', processed);
   }
 
-  const { absolute, caseSensitiveMatch, debug, dot, followSymbolicLinks, onlyDirectories } = options;
+  const { absolute, caseSensitiveMatch, debug, dot, followSymbolicLinks, onlyDirectories, onlyFiles } = options;
   const root = props.root.replace(BACKSLASHES, '');
   // For some of these options, false and undefined are two different states!
   const matchOptions = {
@@ -86,9 +86,11 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
     resolvePaths: absolute,
     includeBasePath: absolute,
     resolveSymlinks: followSymbolicLinks,
-    excludeSymlinks: false,
+    // Unfollowed symlinks are neither files nor directories, so only
+    // emit them when neither onlyFiles nor onlyDirectories is set.
+    excludeSymlinks: !followSymbolicLinks && (onlyFiles || onlyDirectories === true),
     excludeFiles: onlyDirectories,
-    includeDirs: onlyDirectories || !options.onlyFiles,
+    includeDirs: onlyDirectories || !onlyFiles,
     maxDepth,
     signal: options.signal
   }).crawl(root);
