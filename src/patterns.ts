@@ -5,7 +5,7 @@ import { ensureNonDriveRelativePath, escapePath, isDynamicPattern, splitPattern 
 const PARENT_DIRECTORY = /^(?:\.\.\/)*\.\.(?=\/|$)/;
 const ESCAPING_BACKSLASHES = /\\(?=[()[\]{}!*+?@|])/g;
 
-function normalizePattern(pattern: string, opts: InternalOptions, props: InternalProps, isIgnore: boolean) {
+function addPattern(pattern: string, target: string[], opts: InternalOptions, props: InternalProps, isIgnore = true) {
   const cwd = opts.cwd as string;
   let result: string = pattern;
 
@@ -13,7 +13,8 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
     result = pattern.slice(0, -1);
   }
   // using a directory as entry should match all files inside it
-  if (result[result.length - 1] !== '*' && opts.expandDirectories) {
+  const expand = result[result.length - 1] !== '*' && opts.expandDirectories;
+  if (expand) {
     result += '/**';
   }
 
@@ -71,7 +72,11 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
     props.root = ensureNonDriveRelativePath(newCommonPath.length > 0 ? posix.join(cwd, ...newCommonPath) : cwd);
   }
 
-  return result;
+  // Without globstars the appended /** requires one more path segment, so keep the direct match too.
+  if (expand && opts.globstar === false && result.endsWith('/**')) {
+    target.push(result.slice(0, -3));
+  }
+  target.push(result);
 }
 
 export default function processPatterns(
@@ -88,10 +93,10 @@ export default function processPatterns(
       continue;
     }
     if (pattern[0] !== '!' || pattern[1] === '(') {
-      ignorePatterns.push(normalizePattern(pattern, options, props, true));
+      addPattern(pattern, ignorePatterns, options, props);
     } else {
       // negated ignore patterns re-include paths that would otherwise be ignored
-      unignorePatterns.push(normalizePattern(pattern.slice(1), options, props, true));
+      addPattern(pattern.slice(1), unignorePatterns, options, props);
     }
   }
 
@@ -100,11 +105,11 @@ export default function processPatterns(
       continue;
     }
     if (pattern[0] !== '!' || pattern[1] === '(') {
-      matchPatterns.push(normalizePattern(pattern, options, props, false));
+      addPattern(pattern, matchPatterns, options, props, false);
     } else if (pattern[1] !== '!' || pattern[2] === '(') {
-      ignorePatterns.push(normalizePattern(pattern.slice(1), options, props, true));
+      addPattern(pattern.slice(1), ignorePatterns, options, props);
     } else {
-      unignorePatterns.push(normalizePattern(pattern.slice(2), options, props, true));
+      addPattern(pattern.slice(2), unignorePatterns, options, props);
     }
   }
 
