@@ -288,6 +288,20 @@ test('globstar false with expandDirectories', async () => {
   assert.deepEqual(files.sort(), []);
 });
 
+test('globstar false keeps direct matches when expanding directories', async () => {
+  const options = { cwd, globstar: false };
+  assert.deepEqual(await glob('a/a.txt', options), ['a/a.txt']);
+  assert.deepEqual(globSync('a/*.txt', options).sort(), ['a/a.txt', 'a/b.txt']);
+  assert.deepEqual(await glob('.deep/**/a/*.txt', options), ['.deep/a/a/a.txt']);
+  assert.deepEqual(await glob('.deep/**/*.txt', options), []);
+  assert.deepEqual((await glob('a/', options)).sort(), ['a/a.txt', 'a/b.txt']);
+});
+
+test('globstar false keeps direct matches in ignore and unignore patterns', async () => {
+  const files = await glob('a/*', { cwd, globstar: false, ignore: ['a/*.txt', '!a/b.txt'] });
+  assert.deepEqual(files, ['a/b.txt']);
+});
+
 test('absolute', async () => {
   const files = await glob('a/a.txt', { cwd, absolute: true });
   assert.deepEqual(files.sort(), [`${escapedCwd}/a/a.txt`]);
