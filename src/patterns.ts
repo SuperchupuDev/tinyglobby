@@ -9,11 +9,15 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
   const cwd = opts.cwd as string;
   let result: string = pattern;
 
+  // A trailing slash on a dynamic pattern (e.g. `packages/*/`) restricts it
+  // to directories, like fast-glob. Static patterns keep the existing
+  // directory expansion behaviour (`a/` is the same as `a`).
+  const directoryOnly = pattern[pattern.length - 1] === '/' && isDynamicPattern(pattern.slice(0, -1));
   if (pattern[pattern.length - 1] === '/') {
     result = pattern.slice(0, -1);
   }
   // using a directory as entry should match all files inside it
-  if (result[result.length - 1] !== '*' && opts.expandDirectories) {
+  if (!directoryOnly && result[result.length - 1] !== '*' && opts.expandDirectories) {
     result += '/**';
   }
 
@@ -71,7 +75,7 @@ function normalizePattern(pattern: string, opts: InternalOptions, props: Interna
     props.root = ensureNonDriveRelativePath(newCommonPath.length > 0 ? posix.join(cwd, ...newCommonPath) : cwd);
   }
 
-  return result;
+  return { pattern: result, directoryOnly };
 }
 
 export default function processPatterns(
@@ -80,18 +84,28 @@ export default function processPatterns(
   props: InternalProps
 ): ProcessedPatterns {
   const matchPatterns: string[] = [];
+  const matchFilePatterns: string[] = [];
   const ignorePatterns: string[] = [];
+  const ignoreFilePatterns: string[] = [];
   const unignorePatterns: string[] = [];
+  const unignoreFilePatterns: string[] = [];
+
+  const push = (all: string[], files: string[], normalized: ReturnType<typeof normalizePattern>) => {
+    all.push(normalized.pattern);
+    if (!normalized.directoryOnly) {
+      files.push(normalized.pattern);
+    }
+  };
 
   for (const pattern of options.ignore) {
     if (!pattern) {
       continue;
     }
     if (pattern[0] !== '!' || pattern[1] === '(') {
-      ignorePatterns.push(normalizePattern(pattern, options, props, true));
+      push(ignorePatterns, ignoreFilePatterns, normalizePattern(pattern, options, props, true));
     } else {
       // negated ignore patterns re-include paths that would otherwise be ignored
-      unignorePatterns.push(normalizePattern(pattern.slice(1), options, props, true));
+      push(unignorePatterns, unignoreFilePatterns, normalizePattern(pattern.slice(1), options, props, true));
     }
   }
 
@@ -100,13 +114,20 @@ export default function processPatterns(
       continue;
     }
     if (pattern[0] !== '!' || pattern[1] === '(') {
-      matchPatterns.push(normalizePattern(pattern, options, props, false));
+      push(matchPatterns, matchFilePatterns, normalizePattern(pattern, options, props, false));
     } else if (pattern[1] !== '!' || pattern[2] === '(') {
-      ignorePatterns.push(normalizePattern(pattern.slice(1), options, props, true));
+      push(ignorePatterns, ignoreFilePatterns, normalizePattern(pattern.slice(1), options, props, true));
     } else {
-      unignorePatterns.push(normalizePattern(pattern.slice(2), options, props, true));
+      push(unignorePatterns, unignoreFilePatterns, normalizePattern(pattern.slice(2), options, props, true));
     }
   }
 
-  return { match: matchPatterns, ignore: ignorePatterns, unignore: unignorePatterns };
+  return {
+    match: matchPatterns,
+    matchFiles: matchFilePatterns,
+    ignore: ignorePatterns,
+    ignoreFiles: ignoreFilePatterns,
+    unignore: unignorePatterns,
+    unignoreFiles: unignoreFilePatterns
+  };
 }

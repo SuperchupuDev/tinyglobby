@@ -442,6 +442,20 @@ test('pattern normalization', async () => {
   assert.deepEqual(files1, files3);
 });
 
+test('dynamic pattern with trailing slash only matches directories', async () => {
+  const files = await glob('*/', { cwd, onlyFiles: false });
+  assert.deepEqual(files.sort(), ['a/', 'b/']);
+
+  const filesOnly = await glob('*/', { cwd });
+  assert.deepEqual(filesOnly, []);
+
+  const mixed = await glob(['*/', 'a/a.txt'], { cwd, onlyFiles: false });
+  assert.deepEqual(mixed.sort(), ['a/', 'a/a.txt', 'b/']);
+
+  const ignored = await glob('*', { cwd, onlyFiles: false, ignore: ['*/'] });
+  assert.deepEqual(ignored, []);
+});
+
 test('negative patterns in options', async () => {
   const files = await glob(['**/*.txt', '!**/b.txt'], { cwd });
   assert.deepEqual(files.sort(), ['a/a.txt', 'b/a.txt']);

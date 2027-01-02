@@ -26,20 +26,27 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
   } satisfies PicomatchOptions;
 
   const matcher = picomatch(processed.match, matchOptions);
+  const fileMatcher = picomatch(processed.matchFiles, matchOptions);
   const partialMatcher = getPartialMatcher(processed.match, matchOptions);
 
-  let ignore: (p: string) => boolean = picomatch(processed.ignore, matchOptions);
-  let ignoreDirectory = ignore;
-  if (processed.unignore.length > 0) {
+  const buildIgnore = (ignorePatterns: string[], unignorePatterns: string[]) => {
+    if (unignorePatterns.length === 0) {
+      const ignore = picomatch(ignorePatterns, matchOptions);
+      return { ignore, ignoreDirectory: ignore };
+    }
     const baseIgnore = picomatch(
-      processed.ignore.flatMap(p => (p.endsWith('/**') ? [p] : [p, `${p}/**`])),
+      ignorePatterns.flatMap(p => (p.endsWith('/**') ? [p] : [p, `${p}/**`])),
       matchOptions
     );
-    const unignore = picomatch(processed.unignore, matchOptions);
-    const partialUnignore = getPartialMatcher(processed.unignore, matchOptions);
-    ignore = p => baseIgnore(p) && !unignore(p);
-    ignoreDirectory = p => baseIgnore(p) && !partialUnignore(p);
-  }
+    const unignore = picomatch(unignorePatterns, matchOptions);
+    const partialUnignore = getPartialMatcher(unignorePatterns, matchOptions);
+    return {
+      ignore: (p: string) => baseIgnore(p) && !unignore(p),
+      ignoreDirectory: (p: string) => baseIgnore(p) && !partialUnignore(p)
+    };
+  };
+  const { ignore, ignoreDirectory } = buildIgnore(processed.ignore, processed.unignore);
+  const { ignore: ignoreFile } = buildIgnore(processed.ignoreFiles, processed.unignoreFiles);
 
   const format = buildFormat(cwd, root, absolute);
   const excludeFormatter = absolute ? format : buildFormat(cwd, root, true);
@@ -60,7 +67,7 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
       debug
         ? (p, isDirectory) => {
             const path = format(p, isDirectory);
-            const matches = matcher(path) && !ignore(path);
+            const matches = isDirectory ? matcher(path) && !ignore(path) : fileMatcher(path) && !ignoreFile(path);
 
             if (matches) {
               log(`matched ${path}`);
@@ -70,7 +77,7 @@ export function buildCrawler(options: InternalOptions, patterns: readonly string
           }
         : (p, isDirectory) => {
             const path = format(p, isDirectory);
-            return matcher(path) && !ignore(path);
+            return isDirectory ? matcher(path) && !ignore(path) : fileMatcher(path) && !ignoreFile(path);
           }
     ],
     exclude: debug
