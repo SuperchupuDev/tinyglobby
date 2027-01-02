@@ -34,8 +34,12 @@ export interface Crawler {
 
 export interface ProcessedPatterns {
   match: string[];
+  /** Patterns that may match files; excludes directory-only (trailing slash) patterns. */
+  matchFiles: string[];
   ignore: string[];
+  ignoreFiles: string[];
   unignore: string[];
+  unignoreFiles: string[];
 }
 
 export interface GlobOptions {
